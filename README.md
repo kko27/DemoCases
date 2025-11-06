@@ -1,1 +1,17 @@
-# DemoCases
+# Conduit Case with Purkinje Fiber Tree 
+
+This demo case is an electrophysiology (EP) simulation of the conduit model that is coupled to a fractal tree that resembles the purkinje fibers. As the pulsatile conduit will be a bioprinted tissue, the design of the fractal tree is still provisional. These are some notes that guide the user through the solver.xml file. 
+
+Two meshes are required for this simulation, namely, the fiber network mesh (1D mesh consisting of nodes) and the conduit mesh (containing 3D hexhedral elements). The work flow below shows how the action potential is being propogated from fiber to the tissue domain: 
+
+Pacemaker cells (domain id = 2) -> Purkinje Fiber cells (domain id = 1) -> Conduit Tissue (domain id = 4) 
+
+Note that domain id = 3 is simply the collagen end cuffs of the conduit model that will be electrically isolated. 
+
+Lines 25-33 of the solver.xml file contain the mesh parameters for the fiber network. Note that the fiber network couples to the tissue domain only at the selected endpoints of the 1D mesh hence, the <End_nodes_face_file_path> parameter. This means that the fiber network will propogate the electrical signal until it reaches the endpoints of tree, where it will project onto the tissue domain. The underlying assumption here is that the fiber network is electrically isolated from the tissue (as the conduction velocities along the fiber directions are assumed to be very fast in healthy tissue). Projection parameteres are also included in lines 63-66 for the purkinje fibers to project onto the epicardium of the conduit model. 
+
+Lines 35-61 contain the usual mesh parameters for the tissue conduit. The surface meshes are required for the application of boundary conditions, while cardiomyocyte fiber directions are specified in the <Fiber_direction_file_path>. The domain IDs (corresponding to how we assign material properties) are encoded in text files (usually domain.dat) and have to be specified for each .vtu file. Finally, note that the <Mesh_scale_factor> is set to 10 as the mesh files are originally cm scale whereas the EP simulations are in mm units. This is the most contentious part of our svMultiphysics solver as we expect everything to be 'dimensionless', however, some of the ionic models have units of ms and mV. (We should double-check this to really verify that this is an issue, especially since the next step is to create a robust electromechanical coupled system). 
+
+Under the <Add_equation> parameters, do we specify the electrical properties of the various domains. TTP is the default ionic model that we use. The <Myocardial_zone> specifies the initial conditions of the TTP ionic model. The isotropic and anisotropic conductivity parameters set the conduction velocities. The connection between conductivity and conduction velocities requires a little thought, and the following papers should be consulted to understand the fine-tuning process required: (https://doi.org/10.1101/2025.07.12.25331148; https://doi.org/10.1016/j.cma.2020.113468). 
+
+Finally, an external stimulus is required for action potential propogation thus, the <Stimulus> parameter introduces an external current to the reaction term in the advection-diffusion equation for electrophysiology. 
